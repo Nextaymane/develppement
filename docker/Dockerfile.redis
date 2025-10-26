@@ -1,0 +1,26 @@
+dockerfile
+# Use the official Redis image from the Docker Hub
+FROM redis:6.2-alpine
+
+# Set the maintainer label
+LABEL maintainer="Your Name <your.email@example.com>"
+
+# Expose the default Redis port
+EXPOSE 6379
+
+# Set a health check to ensure the Redis server is running
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+  CMD redis-cli ping || exit 1
+
+# Copy the Redis configuration file
+# Assuming you have a redis.conf file in the same directory as this Dockerfile
+COPY redis.conf /usr/local/etc/redis/redis.conf
+
+# Start Redis with the specified configuration file
+CMD ["redis-server", "/usr/local/etc/redis/redis.conf"]
+
+# Add a volume for persistence
+VOLUME ["/data"]
+
+# Set the working directory
+WORKDIR /data

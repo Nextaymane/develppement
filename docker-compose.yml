@@ -1,0 +1,86 @@
+version: '3.8'
+
+services:
+  api-gateway:
+    image: myapp/api-gateway:latest
+    ports:
+      - "80:80"
+    depends_on:
+      - auth-service
+      - product-service
+      - order-service
+      - payment-service
+      - notification-service
+    environment:
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY}
+      - OAUTH2_CLIENT_ID=${OAUTH2_CLIENT_ID}
+      - OAUTH2_CLIENT_SECRET=${OAUTH2_CLIENT_SECRET}
+    networks:
+      - myapp-network
+
+  auth-service:
+    image: myapp/auth-service:latest
+    environment:
+      - DATABASE_URL=postgresql://user:password@database:5432/auth_db
+      - REDIS_URL=redis://cache:6379/0
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY}
+    networks:
+      - myapp-network
+
+  product-service:
+    image: myapp/product-service:latest
+    environment:
+      - DATABASE_URL=postgresql://user:password@database:5432/product_db
+    networks:
+      - myapp-network
+
+  order-service:
+    image: myapp/order-service:latest
+    environment:
+      - DATABASE_URL=postgresql://user:password@database:5432/order_db
+      - RABBITMQ_URL=amqp://rabbitmq:5672
+    networks:
+      - myapp-network
+
+  payment-service:
+    image: myapp/payment-service:latest
+    environment:
+      - STRIPE_API_KEY=${STRIPE_API_KEY}
+    networks:
+      - myapp-network
+
+  notification-service:
+    image: myapp/notification-service:latest
+    environment:
+      - RABBITMQ_URL=amqp://rabbitmq:5672
+    networks:
+      - myapp-network
+
+  database:
+    image: postgres:13
+    environment:
+      - POSTGRES_USER=user
+      - POSTGRES_PASSWORD=password
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - myapp-network
+
+  cache:
+    image: redis:6
+    networks:
+      - myapp-network
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "15672:15672"
+    networks:
+      - myapp-network
+
+networks:
+  myapp-network:
+    driver: bridge
+
+volumes:
+  db_data:
